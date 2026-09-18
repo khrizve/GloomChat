@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GloomChat - Modern Chat Rooms with Avatars & Emojis</title>
+    <link rel="icon" type="image/png" href="assets/gloomchat.png" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Connection Status Indicator -->
+    <div class="connection-status" id="connectionStatus">
+        <i class="fas fa-circle"></i>
+        <span>Connecting...</span>
+    </div>
+
+    <div class="container">
+        <!-- Hero Section -->
+        <div class="hero">
+            <div class="logo">
+                <i class="fas fa-ghost"></i> GloomChat
+            </div>
+            <p class="tagline">
+                Create or join secure chat rooms with end-to-end encryption.
+                Express yourself with emojis and unique avatars.
+            </p>
+        </div>
+
+        <!-- Mode Selection -->
+        <div class="mode-selection">
+            <div class="mode-card" id="createRoomBtn">
+                <div class="badge">New Room</div>
+                <i class="fas fa-plus-circle"></i>
+                <h3>Create Room</h3>
+                <p>Start a new chat room. Choose capacity, avatar, and enable secure mode for encrypted conversations.</p>
+                <div class="btn btn-secondary">Create Now</div>
+            </div>
+
+            <div class="mode-card" id="joinRoomBtn">
+                <div class="badge">Join Existing</div>
+                <i class="fas fa-sign-in-alt"></i>
+                <h3>Join Room</h3>
+                <p>Enter a room code to join an existing chat. Choose your avatar and connect with friends instantly.</p>
+                <div class="btn btn-secondary">Join Room</div>
+            </div>
+        </div>
+
+        <!-- Create Room Form -->
+        <div class="form-container" id="createRoomForm">
+            <div class="form-header">
+                <h2>Create New Room</h2>
+                <button class="back-btn" onclick="showModeSelection()" aria-label="Go back">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+            </div>
+
+            <form id="createForm">
+                <div class="form-group">
+                    <label for="createUsername">Your Name</label>
+                    <input type="text" class="form-control" id="createUsername" required
+                           placeholder="Enter your display name" maxlength="20" autocomplete="nickname">
+                </div>
+
+                <div class="form-group">
+                    <label>Choose Your Avatar</label>
+                    <div class="avatar-selector" id="createAvatarSelector">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Room Capacity</label>
+                    <div class="capacity-selector" role="group" aria-label="Room capacity">
+                        <div class="capacity-option" data-capacity="2" role="button" tabindex="0" aria-pressed="false">2 People</div>
+                        <div class="capacity-option" data-capacity="4" role="button" tabindex="0" aria-pressed="false">4 People</div>
+                        <div class="capacity-option selected" data-capacity="6" role="button" tabindex="0" aria-pressed="true">6 People</div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Security Mode</label>
+                    <div class="toggle-switch">
+                        <span>Enable Secure Chat</span>
+                        <label class="switch" aria-label="Toggle secure mode">
+                            <input type="checkbox" id="secureMode">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <small style="color: var(--text-secondary); display: block; margin-top: 8px;">
+                        Secure mode encrypts messages end-to-end (AES-256) and auto-deletes them after 10 minutes.
+                    </small>
+                </div>
+
+                <button type="submit" class="btn" id="createBtn">
+                    <i class="fas fa-lock"></i> Create Secure Room
+                </button>
+            </form>
+        </div>
+
+        <!-- Join Room Form -->
+        <div class="form-container" id="joinRoomForm">
+            <div class="form-header">
+                <h2>Join Room</h2>
+                <button class="back-btn" onclick="showModeSelection()" aria-label="Go back">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+            </div>
+
+            <form id="joinForm">
+                <div class="form-group">
+                    <label for="joinUsername">Your Name</label>
+                    <input type="text" class="form-control" id="joinUsername" required
+                           placeholder="Enter your display name" maxlength="20" autocomplete="nickname">
+                </div>
+
+                <div class="form-group">
+                    <label>Choose Your Avatar</label>
+                    <div class="avatar-selector" id="joinAvatarSelector">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="roomCode">Room Code</label>
+                    <input type="text" class="form-control" id="roomCode" required
+                           placeholder="Enter 6-character room code" maxlength="6"
+                           style="letter-spacing: 2px; text-transform: uppercase;" autocomplete="off">
+                </div>
+
+                <button type="submit" class="btn" id="joinBtn">
+                    <i class="fas fa-sign-in-alt"></i> Join Room
+                </button>
+            </form>
+        </div>
+
+        <!-- Chat Room -->
+        <div class="chat-container" id="chatRoom">
+            <div class="chat-main">
+                <div class="chat-header">
+                    <div class="room-info">
+                        <div class="room-code" id="currentRoomCode">ABC123</div>
+                        <div class="room-stats">
+                            <div class="stat">
+                                <i class="fas fa-users"></i>
+                                <span id="onlineCount">0</span> online
+                            </div>
+                            <div class="stat" id="secureBadge" style="display: none;">
+                                <i class="fas fa-lock"></i>
+                                Secure Mode
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chat-header-actions">
+                        <button class="btn btn-secondary" onclick="copyRoomCode()">
+                            <i class="fas fa-copy"></i> <span class="copy-code-text">Copy Code</span>
+                        </button>
+                        <!-- Mobile sidebar toggle — hidden on desktop via CSS -->
+                        <button class="btn btn-secondary sidebar-toggle-btn" id="sidebarToggleBtn"
+                                aria-label="Toggle users list" title="Show/hide users">
+                            <i class="fas fa-users"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="chat-body" id="chatBody">
+                    <!-- Messages appear here -->
+                </div>
+
+                <div class="typing-indicator" id="typingIndicator" aria-live="polite">
+                    <!-- Typing indicator -->
+                </div>
+
+                <div class="chat-footer">
+                    <form class="message-form" id="messageForm">
+                        <input type="text" class="form-control" id="messageInput"
+                               placeholder="Type your message... (Ctrl+E for emojis)"
+                               autocomplete="off" maxlength="2000">
+                        <button type="submit" class="btn" aria-label="Send message">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </form>
+                    <small style="color: var(--text-secondary); display: block; margin-top: 8px;">
+                        <i class="fas fa-keyboard"></i> Press Ctrl+E to open emoji picker
+                    </small>
+                </div>
+            </div>
+
+            <!-- Users Sidebar -->
+            <div class="users-sidebar" id="usersSidebar">
+                <!-- Mobile close button -->
+                <button class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close users sidebar">
+                    <i class="fas fa-times"></i>
+                </button>
+                <h3 style="margin-bottom: 20px;">Online Users</h3>
+                <div class="users-list" id="usersList">
+                    <!-- Users appear here -->
+                </div>
+                <button class="btn btn-secondary" style="margin-top: 20px;" onclick="leaveRoom()">
+                    <i class="fas fa-sign-out-alt"></i> Leave Room
+                </button>
+            </div>
+
+            <!-- Mobile sidebar overlay -->
+            <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        </div>
+    </div>
+
+    <!-- Notifications -->
+    <div class="notification" id="notification" role="alert" aria-live="polite">
+        <i class="fas fa-check-circle"></i>
+        <span id="notificationText">Notification text here</span>
+    </div>
+
+    <!-- Site Footer -->
+    <footer class="site-footer" id="siteFooter">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <span class="footer-logo"><i class="fas fa-ghost"></i> GloomChat</span>
+                <p class="footer-tagline">Secure, expressive, ephemeral chat rooms.</p>
+            </div>
+            <div class="footer-links">
+                <a href="#" onclick="openFooterModal('privacy'); return false;" aria-label="Privacy"><i class="fas fa-shield-alt"></i> Privacy</a>
+                <a href="#" onclick="openFooterModal('terms'); return false;" aria-label="Terms"><i class="fas fa-file-alt"></i> Terms</a>
+                <a href="#" onclick="openFooterModal('help'); return false;" aria-label="Help"><i class="fas fa-question-circle"></i> Help</a>
+                <a href="https://github.com/khrizve/gloomchat" target="_blank" onclick="return true;" aria-label="GitHub"><i class="fab fa-github"></i> GitHub</a>
+                <a href="https://rizve.netlify.app/" target="_blank" rel="noopener noreferrer" aria-label="Author"><i class="fas fa-user-pen"></i> Author</a>
+                <a href="https://www.flaticon.com/authors/freepik" target="_blank" rel="noopener noreferrer" aria-label="Attributions"><i class="fas fa-heart"></i> Attributions</a>
+            </div>
+            <div class="footer-actions">
+                <!-- Theme toggle button injected here by JS -->
+                <div id="themeTabAnchor"></div>
+                <span class="footer-copy">&copy; 2025 GloomChat &mdash; Built with <i class="fas fa-heart" style="color:#ef4444;"></i></span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Leave Room Confirm Modal -->
+    <div class="leave-modal-overlay" id="leaveModalOverlay">
+        <div class="leave-modal" id="leaveModal" role="dialog" aria-modal="true" aria-labelledby="leaveModalTitle">
+            <div class="leave-modal-icon">
+                <i class="fas fa-door-open"></i>
+            </div>
+            <h2 class="leave-modal-title" id="leaveModalTitle">Leave Room?</h2>
+            <p class="leave-modal-desc">You're about to disconnect from this chat room. Your messages will remain for other participants.</p>
+            <div class="leave-modal-actions">
+                <button class="leave-modal-btn leave-modal-btn--cancel" id="leaveModalCancelBtn" onclick="closeleaveModal()">
+                    <i class="fas fa-arrow-left"></i> Stay
+                </button>
+                <button class="leave-modal-btn leave-modal-btn--confirm" id="leaveModalConfirmBtn">
+                    <i class="fas fa-sign-out-alt"></i> Leave
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script src="app.js"></script>
+
+
+    <!-- Footer Modals -->
+    <div class="footer-modal-overlay" id="footerModalOverlay" onclick="closeFooterModal()">
+        <div class="footer-modal" id="footerModal" onclick="event.stopPropagation()">
+            <div class="footer-modal-header">
+                <h2 id="footerModalTitle">Title</h2>
+                <button class="footer-modal-close" onclick="closeFooterModal()" aria-label="Close"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="footer-modal-body" id="footerModalBody"></div>
+        </div>
+    </div>
+    <script>
+        // Mobile sidebar close button + overlay click
+        document.getElementById('sidebarCloseBtn').addEventListener('click', () => {
+            document.getElementById('usersSidebar').classList.remove('active');
+            document.getElementById('sidebarOverlay').classList.remove('active');
+        });
+        document.getElementById('sidebarOverlay').addEventListener('click', () => {
+            document.getElementById('usersSidebar').classList.remove('active');
+            document.getElementById('sidebarOverlay').classList.remove('active');
+        });
+        // Extend the sidebar toggle button to also toggle overlay
+        document.getElementById('sidebarToggleBtn').addEventListener('click', () => {
+            const sidebar = document.getElementById('usersSidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        });
+
+        // ─── FOOTER MODALS ────────────────────────────────────────────────────
+        const MODAL_CONTENT = {
+            privacy: {
+                title: '\u{1F512} Privacy Policy',
+                body: `
+                    <h3>Your Privacy Matters</h3>
+                    <p>GloomChat is designed with privacy at its core. Here's what you need to know:</p>
+                    <h4>Data We Collect</h4>
+                    <p>We collect minimal data to operate the service. This includes your chosen display name, selected avatar, and messages sent within chat rooms. No personal identification information such as email addresses or phone numbers is required.</p>
+                    <h4>Message Storage</h4>
+                    <p>Messages are stored in memory only and are never written to a persistent database. Standard rooms retain up to 100 messages in memory. Secure rooms auto-delete messages after 10 minutes. All messages are purged when the server restarts.</p>
+                    <h4>Encryption</h4>
+                    <p>When Secure Mode is enabled, all messages are encrypted client-side using AES-256 before being transmitted. The server only ever sees cipher-text and cannot read your messages.</p>
+                    <h4>Cookies &amp; Local Storage</h4>
+                    <p>GloomChat uses your browser's local storage solely to remember your chosen theme and session details for auto-rejoin convenience. No tracking cookies or third-party analytics are used.</p>
+                    <h4>Third-Party Services</h4>
+                    <p>We use Font Awesome (cdnjs.cloudflare.com) for icons and Socket.IO for real-time communication. These services may log standard network request data per their own policies.</p>
+                    <h4>Contact</h4>
+                    <p>Questions? Open an issue on our <a href="https://github.com/khrizve/GloomChat" target="_blank" rel="noopener noreferrer">GitHub repository</a>.</p>
+                `
+            },
+            terms: {
+                title: '\u{1F4C4} Terms of Service',
+                body: `
+                    <h3>Terms of Service</h3>
+                    <p>By using GloomChat you agree to the following terms. Please read them carefully.</p>
+                    <h4>Acceptable Use</h4>
+                    <p>GloomChat may only be used for lawful purposes. You agree not to use the service to transmit any content that is unlawful, harmful, threatening, abusive, harassing, defamatory, or otherwise objectionable.</p>
+                    <h4>Prohibited Content</h4>
+                    <p>The following are strictly prohibited: spam or unsolicited messages, malware or malicious links, impersonation of other individuals or entities, content that violates any applicable laws, and any material that infringes on intellectual property rights.</p>
+                    <h4>No Warranty</h4>
+                    <p>GloomChat is provided "as is" without warranty of any kind. We make no guarantees regarding uptime, message delivery, or data retention. Use the service at your own risk.</p>
+                    <h4>Limitation of Liability</h4>
+                    <p>To the maximum extent permitted by law, the authors of GloomChat shall not be liable for any indirect, incidental, special, or consequential damages arising from your use of the service.</p>
+                    <h4>Changes to Terms</h4>
+                    <p>These terms may be updated at any time. Continued use of GloomChat after changes constitutes acceptance of the new terms.</p>
+                    <h4>Open Source</h4>
+                    <p>GloomChat is open-source software. You can review the full source code on <a href="https://github.com/khrizve/GloomChat" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
+                `
+            },
+            help: {
+                title: '\u{2753} Help & FAQ',
+                body: `
+                    <h3>Getting Started</h3>
+                    <h4>How do I create a room?</h4>
+                    <p>Click <strong>Create Room</strong> on the home screen, choose your display name and avatar, set the room capacity, optionally enable Secure Mode, then click <em>Create Secure Room</em>. You'll be given a 6-character room code to share with others.</p>
+                    <h4>How do I join a room?</h4>
+                    <p>Click <strong>Join Room</strong>, enter your display name and avatar, then type the 6-character room code shared with you. Hit <em>Join Room</em> to connect instantly.</p>
+                    <h4>What is Secure Mode?</h4>
+                    <p>Secure Mode enables end-to-end AES-256 encryption for all messages. The server only sees encrypted cipher-text. Messages in secure rooms also auto-delete after 10 minutes.</p>
+                    <h4>How do I use emojis?</h4>
+                    <p>Press <strong>Ctrl + E</strong> while in a chat room to open the emoji picker, or look for the emoji button in the message input area.</p>
+                    <h4>How do I change the theme?</h4>
+                    <p>Click the <strong>Moods</strong> button in the footer to open the theme selector and pick from over a dozen unique visual themes with custom particle effects.</p>
+                    <h4>What are room capacities?</h4>
+                    <p>When creating a room you can choose a capacity of 2, 4, or 6 people. Once full, new users cannot join until someone leaves.</p>
+                    <h4>Can I rejoin a room after refreshing?</h4>
+                    <p>Yes! GloomChat saves your session in local storage and will attempt to automatically rejoin your last room when you reload the page.</p>
+                    <h4>Still need help?</h4>
+                    <p>Visit our <a href="https://github.com/khrizve/GloomChat/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> page to report bugs or ask questions.</p>
+                `
+            }
+        };
+
+        function openFooterModal(type) {
+            const content = MODAL_CONTENT[type];
+            if (!content) return;
+            document.getElementById('footerModalTitle').textContent = content.title;
+            document.getElementById('footerModalBody').innerHTML = content.body;
+            document.getElementById('footerModalOverlay').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        window.openFooterModal = openFooterModal;
+
+        function closeFooterModal() {
+            document.getElementById('footerModalOverlay').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+        window.closeFooterModal = closeFooterModal;
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') closeFooterModal();
+        });
+
+    </script>
+</body>
+</html>
